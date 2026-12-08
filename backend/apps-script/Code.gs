@@ -17,7 +17,8 @@ var TABELLE = 'kontaktanfragen';
 
 var BETREFFE = [
   'Allgemeine Anfrage', 'Mitgliedschaft', 'Spenden', 'Epithetik-Projekt',
-  'Forum für Ärzte, Zahnärzte und Apotheker', 'Presse', 'Sonstiges'
+  'Forum für Ärzte, Zahnärzte und Apotheker', 'Alkawakibi-Schulen',
+  'Politische Bildung', 'Integration und Beratung', 'Presse', 'Sonstiges'
 ];
 
 /** Höchstzahl Nachrichten je E-Mail-Adresse und Stunde (Schutz vor Fluten). */

@@ -706,3 +706,12 @@ a:hover { color: var(--gruen-hell); }
   .kopf-huelle { gap: .6rem; }
   .navi-spende { padding: .5rem .85rem; }
 }
+
+/* Bildreihen: auch Hochformate fügen sich in eine gleich hohe Zeile ein. */
+.reihe-bild img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: center 30%; }
+
+/* Handy: Die Pfeile des Aufmachers liegen unten auf dem Bild statt über
+   Text und Schaltfläche. */
+@media (max-width: 899px) {
+  .aufmacher-pfeil { top: auto; bottom: .5rem; transform: none; width: 2.5rem; height: 2.5rem; }
+}
