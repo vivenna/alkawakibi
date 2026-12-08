@@ -446,10 +446,24 @@ a:hover { color: var(--gruen-hell); }
 
 /* Ohne JavaScript stehen alle drei Tafeln schlicht untereinander.
    Erst wenn das Skript den Wechsler aufgebaut hat, wird eine davon gezeigt. */
-.aufmacher.ist-bereit .aufmacher-tafel { display: none; }
-.aufmacher.ist-bereit .aufmacher-tafel.ist-sichtbar { display: block; }
+/* Alle Tafeln liegen übereinander in derselben Zelle. So richtet sich die Höhe
+   nach der längsten und springt beim Wechseln nicht. */
+.aufmacher.ist-bereit .aufmacher-huelle { display: grid; grid-template-columns: minmax(0, 1fr); }
+.aufmacher.ist-bereit .aufmacher-tafel { grid-area: 1 / 1; visibility: hidden; }
+.aufmacher.ist-bereit .aufmacher-tafel.ist-sichtbar { visibility: visible; }
+
+/* Handy: Bild immer unten und gleich groß. */
+@media (max-width: 899px) {
+  .aufmacher-tafel { display: flex; flex-direction: column; }
+  .tafel-text { align-self: stretch; }
+  .tafel-bild { margin-top: auto; }
+  .tafel-bild img { height: auto; aspect-ratio: 3 / 2; }
+}
+/* Breit: Das Bild füllt seine Spalte und bestimmt die Höhe nicht selbst. */
 @media (min-width: 900px) {
-  .aufmacher.ist-bereit .aufmacher-tafel.ist-sichtbar { display: grid; }
+  .aufmacher-tafel { min-height: 28rem; }
+  .tafel-bild { position: relative; }
+  .tafel-bild img { position: absolute; inset: 0; }
 }
 
 .aufmacher-pfeil {
@@ -705,4 +719,13 @@ a:hover { color: var(--gruen-hell); }
   :root { --logo-hoehe: 2.9rem; }
   .kopf-huelle { gap: .6rem; }
   .navi-spende { padding: .5rem .85rem; }
+}
+
+/* Bildreihen: auch Hochformate fügen sich in eine gleich hohe Zeile ein. */
+.reihe-bild img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: center 30%; }
+
+/* Handy: Die Pfeile des Aufmachers liegen unten auf dem Bild statt über
+   Text und Schaltfläche. */
+@media (max-width: 899px) {
+  .aufmacher-pfeil { top: auto; bottom: .5rem; transform: none; width: 2.5rem; height: 2.5rem; }
 }

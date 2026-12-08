@@ -51,6 +51,12 @@
       if (!neu) { schalter.focus(); }
     });
 
+    /* Ein Verweis auf eine Stelle derselben Seite lädt nichts neu – ohne dies
+     * bliebe das Menü über dem Ziel liegen. */
+    menue.addEventListener('click', function (ereignis) {
+      if (offen() && ereignis.target.closest && ereignis.target.closest('a')) { setzen(false); }
+    });
+
     /* Klick neben das Menü schließt es */
     document.addEventListener('click', function (ereignis) {
       if (!offen() || !ereignis.target.closest) { return; }
