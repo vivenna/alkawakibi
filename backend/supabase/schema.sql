@@ -1,18 +1,24 @@
 -- Supabase-Schema für das Kontaktformular der Website alkawakibi.org
--- Im SQL-Editor von Supabase einmal ausführen.
+-- Im SQL-Editor von Supabase einmal komplett ausführen. Mehrfaches Ausführen
+-- schadet nicht.
+--
+-- Sicherheitsmodell: Das Apps Script schreibt mit dem "publishable key"
+-- (Rolle anon). Diese Rolle darf ausschließlich neue Zeilen EINFÜGEN – lesen,
+-- ändern oder löschen kann sie nichts. Selbst wenn der Schlüssel bekannt
+-- würde, könnte niemand die gespeicherten Anfragen abrufen.
+-- Gelesen wird nur im Supabase-Dashboard.
 
 create table if not exists public.kontaktanfragen (
     id           bigint generated always as identity primary key,
     erstellt_am  timestamptz  not null default now(),
-    name         text         not null,
-    email        text         not null,
-    telefon      text,
-    betreff      text         not null,
-    nachricht    text         not null,
-    einwilligung boolean      not null default false,
-    quelle       text,                       -- welche Variante/Seite gesendet hat
-    ip_hash      text,                       -- gekürzter Hash, keine Klartext-IP
-    user_agent   text,
+    name         text         not null check (char_length(name)      between 2 and 120),
+    email        text         not null check (char_length(email)     between 5 and 160),
+    telefon      text                  check (char_length(telefon)   <= 60),
+    betreff      text         not null check (char_length(betreff)   <= 80),
+    nachricht    text         not null check (char_length(nachricht) between 10 and 5000),
+    einwilligung boolean      not null check (einwilligung),
+    quelle       text                  check (char_length(quelle)     <= 120),
+    user_agent   text                  check (char_length(user_agent) <= 300),
     status       text         not null default 'neu'
                  check (status in ('neu', 'in_bearbeitung', 'erledigt', 'spam'))
 );
@@ -25,13 +31,35 @@ create index if not exists kontaktanfragen_erstellt_am_idx
 create index if not exists kontaktanfragen_status_idx
     on public.kontaktanfragen (status);
 
--- Zeilenschutz: nur der service_role-Schlüssel (im Apps Script) darf schreiben,
--- niemand darf über die öffentliche API lesen.
+-- Rechte: zuerst alles entziehen, dann gezielt nur das Nötige erlauben.
 alter table public.kontaktanfragen enable row level security;
 revoke all on public.kontaktanfragen from anon, authenticated;
+grant insert (name, email, telefon, betreff, nachricht, einwilligung, quelle, user_agent)
+    on public.kontaktanfragen to anon;
 
--- Aufräumhilfe: Anfragen, die länger als zwei Jahre erledigt sind, entfernen.
--- Bei Bedarf als geplanter Auftrag (pg_cron) einrichten.
+drop policy if exists "Formular darf einfuegen" on public.kontaktanfragen;
+create policy "Formular darf einfuegen"
+    on public.kontaktanfragen
+    for insert
+    to anon
+    with check (status = 'neu');
+
+-- Wachhalten: Kostenlose Supabase-Projekte werden nach einer Woche ohne
+-- Datenbankzugriff pausiert. Das Apps Script ruft diese Funktion deshalb
+-- täglich auf (siehe Funktion "zeitplanEinrichten" im Skript).
+create or replace function public.kontakt_lebenszeichen()
+returns integer
+language sql
+stable
+set search_path = ''
+as $$ select 1 $$;
+
+revoke all on function public.kontakt_lebenszeichen() from public;
+grant execute on function public.kontakt_lebenszeichen() to anon;
+
+-- Aufräumhilfe: Anfragen, die seit über zwei Jahren erledigt oder Spam sind,
+-- entfernen. Bei Bedarf im SQL-Editor ausführen:
+--   select public.kontaktanfragen_aufraeumen();
 create or replace function public.kontaktanfragen_aufraeumen()
 returns integer
 language plpgsql
@@ -41,9 +69,11 @@ as $$
 declare geloescht integer;
 begin
     delete from public.kontaktanfragen
-     where status = 'erledigt'
+     where status in ('erledigt', 'spam')
        and erstellt_am < now() - interval '2 years';
     get diagnostics geloescht = row_count;
     return geloescht;
 end;
 $$;
+
+revoke all on function public.kontaktanfragen_aufraeumen() from public, anon, authenticated;
